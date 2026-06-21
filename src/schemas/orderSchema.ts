@@ -1,25 +1,25 @@
 import { z } from 'zod'
 
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
+const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif']
+
+function isValidImageFile(file: File): boolean {
+  if (ALLOWED_IMAGE_TYPES.includes(file.type)) return true
+  const ext = file.name.split('.').pop()?.toLowerCase()
+  return ext ? ALLOWED_EXTENSIONS.includes(ext) : false
+}
+
 export const orderFormSchema = z.object({
   description: z
     .string()
     .min(10, 'Опишите модель подробнее (минимум 10 символов)'),
   photo: z
-    .custom<FileList>(
-      (val) => val instanceof FileList && val.length > 0,
+    .custom<File>(
+      (val) => val instanceof File && val.size > 0,
       'Прикрепите фото модели',
     )
-    .refine(
-      (files) => files[0]?.size <= 10 * 1024 * 1024,
-      'Размер файла не должен превышать 10 МБ',
-    )
-    .refine(
-      (files) =>
-        ['image/jpeg', 'image/png', 'image/webp', 'image/heic'].includes(
-          files[0]?.type ?? '',
-        ),
-      'Допустимые форматы: JPG, PNG, WEBP',
-    ),
+    .refine((file) => file.size <= 10 * 1024 * 1024, 'Размер файла не должен превышать 10 МБ')
+    .refine(isValidImageFile, 'Допустимые форматы: JPG, PNG, WEBP'),
   name: z.string().min(2, 'Укажите ваше имя'),
   contactMethod: z.enum(['whatsapp', 'telegram', 'phone'], {
     message: 'Выберите способ связи',

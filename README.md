@@ -1,35 +1,39 @@
 # Gaia Design — Premium Landing
 
-## Контент сайта
-
-Весь контент — в файле **[`.content`](.content)** (формат `KEY=VALUE`, как `.env`).
-
-```bash
-cp .content .content.backup   # перед правками
-```
-
-После изменения `.content` перезапустите dev-сервер.
-
 ## Запуск
 
 ```bash
 cp .env.example .env
+# Заполните VITE_TELEGRAM_BOT_TOKEN и VITE_TELEGRAM_CHAT_ID
+
 npm install
 npm run dev
 ```
 
-## Переменные окружения
+Только фронтенд — **сервер не нужен**. `npm run dev` запускает Vite.
 
-| Файл | Назначение |
-|---|---|
-| `.content` | Тексты, изображения, каталог, контакты |
-| `.env` | Telegram bot token, API port |
+## Telegram (заявки с фронтенда)
 
-## Маршруты
+В `.env`:
 
-- `/` — лендинг с поэкранным скроллом
-- `/product/:id` — страница продукта с галереей
+```env
+VITE_TELEGRAM_BOT_TOKEN=...
+VITE_TELEGRAM_CHAT_ID=...
+```
 
-## Telegram API
+Запрос идёт на `/telegram/bot.../sendPhoto` → проксируется в Telegram API:
+- **dev:** Vite proxy (`vite.config.ts`)
+- **production:** `vercel.json` rewrite (Vercel) или аналог на вашем хостинге
 
-`POST /api/order` — разовая отправка заявки в Telegram (см. `server/index.ts`).
+Фото отправляется через `sendPhoto` с подписью (имя, описание, контакт).
+
+## Контент
+
+Файл **[`.content`](.content)** — все тексты и данные сайта.
+
+## Сборка
+
+```bash
+npm run build
+npm run preview
+```

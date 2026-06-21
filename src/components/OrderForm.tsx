@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react'
-import { useForm } from 'react-hook-form'
+import { useRef, useState, useCallback } from 'react'
+import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
 import { Upload, X, Loader2 } from 'lucide-react'
@@ -11,6 +11,7 @@ import type { SectionProps } from '../types'
 
 export function OrderForm({ id, zIndex }: SectionProps) {
   const { order } = content
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitSuccess, setSubmitSuccess] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -20,7 +21,7 @@ export function OrderForm({ id, zIndex }: SectionProps) {
     register,
     handleSubmit,
     watch,
-    setValue,
+    control,
     reset,
     formState: { errors },
   } = useForm<OrderFormSchema>({
@@ -34,38 +35,30 @@ export function OrderForm({ id, zIndex }: SectionProps) {
   })
 
   const selectedMethod = watch('contactMethod')
-  const photoFiles = watch('photo')
+  const selectedPhoto = watch('photo')
 
-  const handleFileChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const files = event.target.files
-      if (files && files.length > 0) {
-        setValue('photo', files, { shouldValidate: true })
-        setPreviewUrl(URL.createObjectURL(files[0]))
-      }
+  const clearPhoto = useCallback(
+    (onChange: (value: File | undefined) => void) => {
+      onChange(undefined)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      if (previewUrl) URL.revokeObjectURL(previewUrl)
+      setPreviewUrl(null)
     },
-    [setValue],
+    [previewUrl],
   )
-
-  const clearPhoto = useCallback(() => {
-    setValue('photo', new DataTransfer().files, { shouldValidate: true })
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
-    setPreviewUrl(null)
-  }, [setValue, previewUrl])
 
   const onSubmit = async (data: OrderFormSchema) => {
     setIsSubmitting(true)
     setSubmitError(null)
 
     try {
-      const formData = new FormData()
-      formData.append('description', data.description)
-      formData.append('name', data.name)
-      formData.append('contactMethod', data.contactMethod)
-      formData.append('contactDetails', data.contactDetails)
-      formData.append('photo', data.photo[0])
-
-      const result = await submitOrder(formData)
+      const result = await submitOrder({
+        description: data.description,
+        name: data.name,
+        contactMethod: data.contactMethod,
+        contactDetails: data.contactDetails,
+        photo: data.photo,
+      })
 
       if (!result.success) {
         setSubmitError(result.error ?? order.error)
@@ -74,6 +67,7 @@ export function OrderForm({ id, zIndex }: SectionProps) {
 
       setSubmitSuccess(true)
       reset()
+      if (fileInputRef.current) fileInputRef.current.value = ''
       if (previewUrl) URL.revokeObjectURL(previewUrl)
       setPreviewUrl(null)
       setTimeout(() => setSubmitSuccess(false), 4000)
@@ -138,52 +132,75 @@ export function OrderForm({ id, zIndex }: SectionProps) {
             )}
           </div>
 
-          <div>
-            <span className="mb-0.5 block text-[9px] tracking-[0.28em] text-white/50 uppercase md:text-[10px]">
-              {order.fields.photo.label}
-            </span>
-            <input
-              id="photo"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/heic"
-              className="sr-only"
-              {...register('photo')}
-              onChange={handleFileChange}
-            />
+          <Controller
+            name="photo"
+            control={control}
+            render={({ field: { onChange, onBlur, ref } }) => (
+              <div>
+                <span className="mb-0.5 block text-[9px] tracking-[0.28em] text-white/50 uppercase md:text-[10px]">
+                  {order.fields.photo.label}
+                </span>
+                <input
+                  id="photo"
+                  ref={(el) => {
+                    ref(el)
+                    fileInputRef.current = el
+                  }}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"
+                  className="sr-only"
+                  onBlur={onBlur}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    if (file) {
+                      onChange(file)
+                      if (previewUrl) URL.revokeObjectURL(previewUrl)
+                      setPreviewUrl(URL.createObjectURL(file))
+                    }
+                  }}
+                />
 
-            {!previewUrl ? (
-              <label
-                htmlFor="photo"
-                className="flex cursor-pointer items-center justify-center gap-2 border border-dashed border-white/30 bg-black/20 px-3 py-2 backdrop-blur-sm transition-colors hover:border-white/60 md:flex-col md:py-3"
-              >
-                <Upload size={16} strokeWidth={1} className="shrink-0 text-white/50" />
-                <span className="text-[10px] tracking-[0.12em] text-white/60 uppercase md:text-xs">
-                  {order.fields.photo.dropzone}
-                </span>
-                <span className="hidden text-[10px] text-white/40 md:inline">
-                  {order.fields.photo.hint}
-                </span>
-              </label>
-            ) : (
-              <div className="flex items-center gap-2 border border-white/20 bg-black/30 p-1.5 backdrop-blur-sm">
-                <img src={previewUrl} alt="Превью" className="h-10 w-10 shrink-0 object-cover md:h-14 md:w-14" />
-                <p className="min-w-0 flex-1 truncate text-[10px] text-white/60 md:text-xs">
-                  {photoFiles?.[0]?.name}
-                </p>
-                <button
-                  type="button"
-                  onClick={clearPhoto}
-                  className="shrink-0 bg-white p-1 text-gaia-black"
-                  aria-label="Удалить фото"
-                >
-                  <X size={12} strokeWidth={1.5} />
-                </button>
+                {!previewUrl ? (
+                  <label
+                    htmlFor="photo"
+                    className="flex cursor-pointer items-center justify-center gap-2 border border-dashed border-white/30 bg-black/20 px-3 py-2 backdrop-blur-sm transition-colors hover:border-white/60 md:flex-col md:py-3"
+                  >
+                    <Upload size={16} strokeWidth={1} className="shrink-0 text-white/50" />
+                    <span className="text-[10px] tracking-[0.12em] text-white/60 uppercase md:text-xs">
+                      {order.fields.photo.dropzone}
+                    </span>
+                    <span className="hidden text-[10px] text-white/40 md:inline">
+                      {order.fields.photo.hint}
+                    </span>
+                  </label>
+                ) : (
+                  <div className="flex items-center gap-2 border border-white/20 bg-black/30 p-1.5 backdrop-blur-sm">
+                    <img
+                      src={previewUrl}
+                      alt="Превью"
+                      className="h-10 w-10 shrink-0 object-cover md:h-14 md:w-14"
+                    />
+                    <p className="min-w-0 flex-1 truncate text-[10px] text-white/60 md:text-xs">
+                      {selectedPhoto?.name}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => clearPhoto(onChange)}
+                      className="shrink-0 bg-white p-1 text-gaia-black"
+                      aria-label="Удалить фото"
+                    >
+                      <X size={12} strokeWidth={1.5} />
+                    </button>
+                  </div>
+                )}
+                {errors.photo && (
+                  <p className="mt-0.5 text-[10px] text-red-300 md:text-xs">
+                    {errors.photo.message}
+                  </p>
+                )}
               </div>
             )}
-            {errors.photo && (
-              <p className="mt-0.5 text-[10px] text-red-300 md:text-xs">{errors.photo.message as string}</p>
-            )}
-          </div>
+          />
 
           <div className="grid grid-cols-2 gap-1.5 md:gap-2">
             <div>
