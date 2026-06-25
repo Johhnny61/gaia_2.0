@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useRef } from 'react'
-import { content } from './lib/content'
+import { useRef } from 'react'
+import { ScrollContainerContext } from './context/ScrollContainerContext'
+import { useDiscreteScroll } from './hooks/useDiscreteScroll'
+import { SECTION_CONFIG, getSectionZIndex } from './constants/sections'
 import { Header } from './components/Header'
 import { Hero } from './components/Hero'
 import { About } from './components/About'
@@ -7,71 +9,46 @@ import { Catalog } from './components/Catalog'
 import { OrderForm } from './components/OrderForm'
 import { Process } from './components/Process'
 import { Footer } from './components/Footer'
-import { SectionWrapper } from './components/SectionWrapper'
-import { useActiveSectionTheme } from './hooks/useActiveSectionTheme'
+
+const SECTION_IDS = SECTION_CONFIG.map((s) => s.id)
 
 function App() {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
-  const { sections } = content
+  const scrollContentRef = useRef<HTMLDivElement>(null)
 
-  const theme = useActiveSectionTheme(scrollContainerRef, sections)
-
-  const scrollToSection = useCallback((sectionId: string) => {
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [])
-
-  useEffect(() => {
-    const hash = window.location.hash.replace('#', '')
-    if (hash) {
-      requestAnimationFrame(() => scrollToSection(hash))
-    }
-  }, [scrollToSection])
-
-  const getZIndex = (id: string) =>
-    sections.find((s) => s.id === id)?.zIndex ?? 10
+  const { scrollToSection } = useDiscreteScroll({
+    containerRef: scrollContainerRef,
+    contentRef: scrollContentRef,
+    sectionIds: SECTION_IDS,
+  })
 
   return (
-    <>
-      <Header onNavigate={scrollToSection} theme={theme} />
+    <ScrollContainerContext.Provider value={scrollContainerRef}>
+      <Header onNavigate={scrollToSection} />
 
       <main
         ref={scrollContainerRef}
-        className="scroll-container h-dvh w-full snap-y snap-mandatory overflow-y-auto overflow-x-hidden overscroll-y-contain scrollbar-hide"
+        className="h-dvh w-full overflow-y-auto overflow-x-hidden scrollbar-hide"
       >
-        <SectionWrapper>
+        <div ref={scrollContentRef} className="relative w-full">
           <Hero
             id="hero"
-            zIndex={getZIndex('hero')}
+            zIndex={getSectionZIndex('hero')}
             onCatalogClick={() => scrollToSection('catalog')}
             onOrderClick={() => scrollToSection('order')}
           />
-        </SectionWrapper>
-
-        <SectionWrapper>
-          <About id="about" zIndex={getZIndex('about')} />
-        </SectionWrapper>
-
-        <SectionWrapper>
-          <Catalog id="catalog" zIndex={getZIndex('catalog')} />
-        </SectionWrapper>
-
-        <SectionWrapper>
-          <OrderForm id="order" zIndex={getZIndex('order')} />
-        </SectionWrapper>
-
-        <SectionWrapper>
-          <Process id="process" zIndex={getZIndex('process')} />
-        </SectionWrapper>
-
-        <SectionWrapper>
+          <About id="about" zIndex={getSectionZIndex('about')} />
+          <Catalog id="catalog" zIndex={getSectionZIndex('catalog')} />
+          <OrderForm id="order" zIndex={getSectionZIndex('order')} />
+          <Process id="process" zIndex={getSectionZIndex('process')} />
           <Footer
             id="footer"
-            zIndex={getZIndex('footer')}
+            zIndex={getSectionZIndex('footer')}
             onNavigate={scrollToSection}
           />
-        </SectionWrapper>
+        </div>
       </main>
-    </>
+    </ScrollContainerContext.Provider>
   )
 }
 

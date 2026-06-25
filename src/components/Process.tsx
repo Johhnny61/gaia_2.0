@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   Lightbulb,
   Ruler,
@@ -7,8 +7,8 @@ import {
   ShieldCheck,
   Truck,
 } from 'lucide-react'
-import { content } from '../lib/content'
-import { SectionShell } from './SectionShell'
+import { PROCESS_STEPS } from '../constants/process'
+import { SectionWrapper } from './SectionWrapper'
 import type { ProcessStep, SectionProps } from '../types'
 
 const ICON_MAP = {
@@ -19,70 +19,101 @@ const ICON_MAP = {
   truck: Truck,
 } as const
 
+const PROCESS_IMAGES = [
+  '/images/sections/process.jpg',
+  '/images/sections/process.jpg',
+  '/images/sections/process.jpg',
+  '/images/sections/process.jpg',
+  '/images/sections/process.jpg',
+]
+
 function StepIcon({ step }: { step: ProcessStep }) {
   const Icon = ICON_MAP[step.icon]
-  return <Icon size={16} strokeWidth={1} />
+  return <Icon size={20} strokeWidth={1} />
 }
 
 export function Process({ id, zIndex }: SectionProps) {
-  const { process } = content
   const [activeStep, setActiveStep] = useState(0)
-  const current = process.steps[activeStep]
+  const current = PROCESS_STEPS[activeStep]
 
   return (
-    <SectionShell
-      id={id}
-      zIndex={zIndex}
-      image={process.image}
-      imageAlt={process.imageAlt}
-      overlayClass="bg-black/65"
-    >
-      <span className="text-[10px] tracking-[0.45em] text-white/50 uppercase">
-        {process.label}
-      </span>
-
-      <h2 className="mt-2 font-serif text-2xl text-white md:text-3xl">{process.title}</h2>
-
-      <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/70 md:text-sm">
-        {process.intro}
-      </p>
-
-      <div className="mt-6 flex flex-wrap justify-center gap-2 md:gap-3">
-        {process.steps.map((step, index) => {
-          const isActive = index === activeStep
-          return (
-            <button
-              key={step.id}
-              type="button"
-              onClick={() => setActiveStep(index)}
-              className={`flex h-9 w-9 items-center justify-center text-[10px] transition-colors md:h-10 md:w-10 ${
-                isActive
-                  ? 'bg-white text-gaia-black'
-                  : 'border border-white/25 text-white/60 hover:border-white/50'
-              }`}
-              aria-label={step.title}
-            >
-              {isActive ? <StepIcon step={step} /> : `0${step.id}`}
-            </button>
-          )
-        })}
+    <SectionWrapper id={id} zIndex={zIndex} className="bg-gaia-white">
+      {/* Background image */}
+      <div className="absolute inset-0">
+        <AnimatePresence mode="wait">
+          <motion.img
+            key={activeStep}
+            src={PROCESS_IMAGES[activeStep]}
+            alt={current.title}
+            initial={{ opacity: 0, scale: 1.04 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5 }}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        </AnimatePresence>
+        <div className="absolute inset-0 bg-black/50" />
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeStep}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.25 }}
-          className="mt-5 max-w-sm"
-        >
-          <h3 className="font-serif text-lg text-white">{current.title}</h3>
-          <p className="mt-2 text-xs leading-relaxed text-white/65 md:text-sm">
-            {current.description}
-          </p>
-        </motion.div>
-      </AnimatePresence>
-    </SectionShell>
+      {/* Centered content */}
+      <div className="relative flex h-full flex-col items-center justify-center px-6 text-center text-white">
+        <span className="text-[10px] tracking-[0.45em] text-white/60 uppercase">
+          Почему мы
+        </span>
+
+        <h2 className="mt-4 font-serif text-3xl text-white md:text-4xl">
+          Этапы производства
+        </h2>
+
+        <p className="mt-4 max-w-md text-sm leading-relaxed text-white/80">
+          Прозрачный процесс от идеи до доставки. Каждый этап контролируется
+          нашими специалистами — вы всегда знаете, на какой стадии ваш заказ.
+        </p>
+
+        {/* Steps timeline */}
+        <div className="mt-10 max-w-2xl space-y-0">
+          {PROCESS_STEPS.map((step, index) => {
+            const isActive = index === activeStep
+            return (
+              <button
+                key={step.id}
+                type="button"
+                onClick={() => setActiveStep(index)}
+                className={`group flex w-full items-center justify-center gap-4 border-t border-white/20 py-4 text-center transition-colors ${
+                  isActive ? 'opacity-100' : 'opacity-50 hover:opacity-80'
+                }`}
+              >
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center text-[11px] tracking-wider ${
+                    isActive
+                      ? 'bg-white text-gaia-black'
+                      : 'border border-white/30 text-white/60'
+                  }`}
+                >
+                  {isActive ? <StepIcon step={step} /> : `0${step.id}`}
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-serif text-lg text-white">{step.title}</h3>
+                  <AnimatePresence>
+                    {isActive && (
+                      <motion.p
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3 }}
+                        className="mt-1 text-sm leading-relaxed text-white/80"
+                      >
+                        {step.description}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </SectionWrapper>
   )
 }

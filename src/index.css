@@ -1,3 +1,4 @@
+@import 'lenis/dist/lenis.css';
 @import 'tailwindcss';
 
 @theme {
@@ -21,6 +22,7 @@
   }
 
   html {
+    /* Lenis управляет плавностью — нативный smooth-scroll отключён */
     scroll-behavior: auto;
   }
 
@@ -65,28 +67,7 @@
     min-height: 100dvh;
   }
 
-  .snap-always {
-    scroll-snap-stop: always;
-  }
-
-  .scroll-container {
-    height: 100dvh;
-    scroll-snap-type: y mandatory;
-  }
-
-  .section-snap-point {
-    height: 100dvh;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-  }
-
-  .section-card {
-    position: sticky;
-    top: 0;
-    height: 100dvh;
-    box-shadow: 0 -1px 0 0 rgba(255, 255, 255, 0.06);
-  }
-
+  /* Hide scrollbar while keeping scroll functionality */
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -96,16 +77,8 @@
     display: none;
   }
 
-  @media (max-height: 740px) {
-    .order-form-scale {
-      transform: scale(0.92);
-      transform-origin: center center;
-    }
-  }
-
-  @media (max-height: 640px) {
-    .order-form-scale {
-      transform: scale(0.85);
-    }
+  /* Card stacking shadow for sections */
+  .section-card {
+    box-shadow: 0 -1px 0 0 rgba(255, 255, 255, 0.06);
   }
 }
